@@ -20,15 +20,81 @@ import init_db  # noqa: E402
 DB_PATH = os.environ.get("DREAM_DB_PATH", os.path.join(DB_DIR, "dream_os.db"))
 # 端口：本地默认 8777；部署到 PaaS（Render/Railway）时由平台注入 PORT
 PORT = int(os.environ.get("PORT", 8777))
+# 持久化：设置 DATABASE_URL（如 Supabase/Neon 免费 Postgres）时使用 Postgres，否则回退本地 SQLite
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+DB_KIND = "postgres" if DATABASE_URL else "sqlite"
 CONSENT_VERSION = "v1"
 
 # ---------------- 数据库 ----------------
+# Postgres 建表语句（字段与 SQLite 版对齐，title 直接建列）
+PG_SCHEMA_SQL = [
+    """CREATE TABLE IF NOT EXISTS dreams (
+        id            TEXT PRIMARY KEY,
+        dream_code    TEXT UNIQUE NOT NULL,
+        user_id       TEXT,
+        title         TEXT,
+        dream_text    TEXT NOT NULL,
+        status        TEXT NOT NULL DEFAULT 'SUBMITTED',
+        risk_level    TEXT,
+        created_at    TEXT NOT NULL DEFAULT to_char(now(),'YYYY-MM-DD HH24:MI:SS'),
+        updated_at    TEXT NOT NULL DEFAULT to_char(now(),'YYYY-MM-DD HH24:MI:SS'),
+        deleted_at    TEXT
+    )""",
+    """CREATE TABLE IF NOT EXISTS consents (
+        id                TEXT PRIMARY KEY,
+        dream_id          TEXT NOT NULL REFERENCES dreams(id) ON DELETE CASCADE,
+        public_consent    INTEGER NOT NULL DEFAULT 0,
+        ai_consent        INTEGER NOT NULL DEFAULT 0,
+        commercial_consent INTEGER NOT NULL DEFAULT 0,
+        consent_version   TEXT NOT NULL,
+        consented_at      TEXT NOT NULL DEFAULT to_char(now(),'YYYY-MM-DD HH24:MI:SS')
+    )""",
+    "CREATE INDEX IF NOT EXISTS idx_dreams_code ON dreams(dream_code)",
+]
+
 def get_conn():
+    if DB_KIND == "postgres":
+        import psycopg2
+        return psycopg2.connect(DATABASE_URL)
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
+def _ph(sql):
+    """占位符适配：sqlite 用 ?，Postgres 用 %s"""
+    return sql.replace("?", "%s") if DB_KIND == "postgres" else sql
+
+def _execute(sql, params=()):
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(_ph(sql), params)
+        conn.commit()
+        return cur
+    finally:
+        conn.close()
+
+def _fetchall(sql, params=()):
+    conn = get_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(_ph(sql), params)
+        return cur.fetchall()
+    finally:
+        conn.close()
+
 def ensure_schema():
+    if DB_KIND == "postgres":
+        conn = get_conn()
+        try:
+            cur = conn.cursor()
+            for stmt in PG_SCHEMA_SQL:
+                cur.execute(stmt)
+            conn.commit()
+        finally:
+            conn.close()
+        return
+    # SQLite 路径
     init_db.init_db(DB_PATH)
     conn = get_conn()
     try:
@@ -48,38 +114,29 @@ def submit_dream(data):
     now = datetime.datetime.now()
     stamp = now.strftime("%Y-%m-%d %H:%M:%S")
     dream_code = "DREAM-" + now.strftime("%Y%m%d-%H%M%S") + "-" + "".join(random.choices("0123456789", k=4))
-    conn = get_conn()
-    try:
-        conn.execute(
-            "INSERT INTO dreams (id, dream_code, user_id, title, dream_text, status, created_at, updated_at) "
-            "VALUES (?,?,?,?,?,?,?,?)",
-            (dream_id, dream_code, nickname, title, content, "SUBMITTED", stamp, stamp),
-        )
-        conn.execute(
-            "INSERT INTO consents (id, dream_id, public_consent, ai_consent, commercial_consent, consent_version, consented_at) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (uuid.uuid4().hex, dream_id,
-             1 if data.get("consent_public") else 0,
-             1 if data.get("consent_ai") else 0,
-             1 if data.get("consent_commercial") else 0,
-             CONSENT_VERSION, stamp),
-        )
-        conn.commit()
-    finally:
-        conn.close()
+    _execute(
+        "INSERT INTO dreams (id, dream_code, user_id, title, dream_text, status, created_at, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?)",
+        (dream_id, dream_code, nickname, title, content, "SUBMITTED", stamp, stamp),
+    )
+    _execute(
+        "INSERT INTO consents (id, dream_id, public_consent, ai_consent, commercial_consent, consent_version, consented_at) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (uuid.uuid4().hex, dream_id,
+         1 if data.get("consent_public") else 0,
+         1 if data.get("consent_ai") else 0,
+         1 if data.get("consent_commercial") else 0,
+         CONSENT_VERSION, stamp),
+    )
     return dream_code
 
 def list_dreams():
-    conn = get_conn()
-    try:
-        rows = conn.execute(
-            "SELECT d.dream_code, d.user_id, d.title, d.dream_text, d.status, d.created_at, "
-            "c.public_consent, c.ai_consent, c.commercial_consent "
-            "FROM dreams d LEFT JOIN consents c ON c.dream_id=d.id "
-            "WHERE d.deleted_at IS NULL ORDER BY d.created_at DESC LIMIT 200"
-        ).fetchall()
-    finally:
-        conn.close()
+    rows = _fetchall(
+        "SELECT d.dream_code, d.user_id, d.title, d.dream_text, d.status, d.created_at, "
+        "c.public_consent, c.ai_consent, c.commercial_consent "
+        "FROM dreams d LEFT JOIN consents c ON c.dream_id=d.id "
+        "WHERE d.deleted_at IS NULL ORDER BY d.created_at DESC LIMIT 200"
+    )
     out = []
     for r in rows:
         out.append({
