@@ -1,0 +1,26 @@
+# Render 部署定义（Blueprint）
+# 用法：在 Render 控制台「New → Blueprint」选择含此文件的仓库即可一键部署。
+# 文档：https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: dream-ai-os-submit
+    runtime: python
+    plan: free                       # 免费档；会休眠（15 分钟无流量后），唤醒约数十秒
+    region: oregon                   # 可改为 singapore 等离用户更近的区域
+    pythonVersion: "3.13"
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python submission_site.py"
+    # 端口由 Render 注入环境变量 PORT，代码已读取；无需在此固定
+    healthCheckPath: "/api/list"     # 健康检查：返回 JSON 即视为存活
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # 可选：挂载 Render Disk 后，把数据库放到持久盘，避免重启丢投稿
+      # - key: DREAM_DB_PATH
+      #   value: "/data/dream_os.db"
+    # 可选：启用持久磁盘（需付费 $0.15/GB·月），取消注释并关联 disk
+    # disk:
+    #   name: dream-data
+    #   mountPath: /data
+    #   sizeGB: 1

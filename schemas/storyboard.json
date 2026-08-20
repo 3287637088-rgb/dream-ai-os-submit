@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "required": [
+    "dream_id",
+    "title",
+    "scenes"
+  ],
+  "properties": {
+    "dream_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "style": {
+      "type": "string"
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "scene_id",
+          "duration_sec",
+          "location",
+          "action",
+          "camera",
+          "visual_prompt"
+        ],
+        "properties": {
+          "scene_id": {
+            "type": "integer"
+          },
+          "duration_sec": {
+            "type": "number"
+          },
+          "location": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "type": "string"
+          },
+          "camera": {
+            "type": "string"
+          },
+          "lighting": {
+            "type": "string"
+          },
+          "sound": {
+            "type": "string"
+          },
+          "visual_prompt": {
+            "type": "string"
+          },
+          "negative_prompt": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "type": "object",
+  "required": [
+    "video_id",
+    "dream_id",
+    "status"
+  ],
+  "properties": {
+    "video_id": {
+      "type": "string"
+    },
+    "dream_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "asset_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "generation_cost": {
+      "type": "number"
+    },
+    "ai_model_records": {
+      "type": "array"
+    },
+    "qa_result": {
+      "type": "string"
+    }
+  }
+}

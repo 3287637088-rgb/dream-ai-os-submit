@@ -1,0 +1,4 @@
+# Dream AI OS 投稿站 — 依赖清单
+# 站点为零依赖（仅 Python 标准库），此处留空或仅作占位。
+# Render/Railway 的 build 阶段会执行 `pip install -r requirements.txt`，
+# 空文件不会安装任何包，保持最小体积。

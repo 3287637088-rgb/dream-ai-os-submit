@@ -1,0 +1,35 @@
+{
+  "type": "object",
+  "required": [
+    "dream_id",
+    "dream_text",
+    "consent_public",
+    "consent_ai"
+  ],
+  "properties": {
+    "dream_id": {
+      "type": "string"
+    },
+    "dream_text": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "consent_public": {
+      "type": "boolean"
+    },
+    "consent_ai": {
+      "type": "boolean"
+    },
+    "consent_commercial": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    }
+  }
+}

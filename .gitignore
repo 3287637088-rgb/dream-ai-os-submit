@@ -1,0 +1,22 @@
+# ===== Python =====
+__pycache__/
+*.pyc
+*.pyo
+.env
+.venv/
+envs/
+
+# ===== 本地数据库（Render 上会重新 init_db，数据不入库）=====
+*.db
+*.sqlite3
+
+# ===== 运行产物（生成的视频/音频体积大，不入库；部署只需源码）=====
+output/
+
+# ===== 测试/临时文件 =====
+test_submit.json
+*.log
+
+# ===== 系统 =====
+.DS_Store
+Thumbs.db

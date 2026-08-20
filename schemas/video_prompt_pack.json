@@ -1,0 +1,63 @@
+{
+  "type": "object",
+  "required": [
+    "dream_id",
+    "prompt_engineer_agent",
+    "target_backends",
+    "global_consistency_anchors",
+    "scenes"
+  ],
+  "properties": {
+    "dream_id": { "type": "string" },
+    "prompt_engineer_agent": {
+      "type": "string",
+      "description": "固定为 09_video_prompt"
+    },
+    "target_backends": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "目标视频模型列表，如 [VideoGen, Seedance]"
+    },
+    "global_consistency_anchors": {
+      "type": "object",
+      "required": ["character", "style", "palette"],
+      "properties": {
+        "character": { "type": "string", "description": "跨镜头锁定的角色外观描述" },
+        "style": { "type": "string", "description": "跨镜头锁定的风格介质" },
+        "palette": { "type": "string", "description": "跨镜头锁定的色板/情绪过渡" }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "scene_id",
+          "universal_prompt",
+          "backend_prompts",
+          "negative_prompt",
+          "motion_intensity"
+        ],
+        "properties": {
+          "scene_id": { "type": "string" },
+          "universal_prompt": {
+            "type": "string",
+            "description": "结构化、含运动语义的通用提示词"
+          },
+          "backend_prompts": {
+            "type": "object",
+            "description": "key 为后端名，value 为该后端优化的提示词"
+          },
+          "negative_prompt": { "type": "string" },
+          "motion_intensity": {
+            "type": "string",
+            "enum": ["still", "low", "medium", "high"]
+          },
+          "camera_spec": { "type": "string" },
+          "first_frame_note": { "type": "string" },
+          "engineering_notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}
