@@ -16,11 +16,10 @@ services:
     envVars:
       - key: PYTHONUNBUFFERED
         value: "1"
-      # 可选：挂载 Render Disk 后，把数据库放到持久盘，避免重启丢投稿
-      # - key: DREAM_DB_PATH
-      #   value: "/data/dream_os.db"
-    # 可选：启用持久磁盘（需付费 $0.15/GB·月），取消注释并关联 disk
-    # disk:
-    #   name: dream-data
-    #   mountPath: /data
-    #   sizeGB: 1
+      - key: DREAM_DB_PATH
+        value: "/data/dream_os.db"
+    # 持久磁盘（$0.15/GB·月）：数据库放 /data，重启/重新部署不丢投稿
+    disk:
+      name: dream-data
+      mountPath: /data
+      sizeGB: 1
